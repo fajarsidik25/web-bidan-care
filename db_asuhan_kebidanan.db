@@ -1,0 +1,180 @@
+
+CREATE DATABASE IF NOT EXISTS db_asuhan_kebidanan
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE db_asuhan_kebidanan;
+
+-- 1. ROLES
+CREATE TABLE roles (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    role_name VARCHAR(50) NOT NULL UNIQUE,
+    description VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- 2. USERS
+CREATE TABLE users (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    role_id BIGINT UNSIGNED NOT NULL,
+    full_name VARCHAR(150) NOT NULL,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(150) UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    phone VARCHAR(20),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    last_login_at DATETIME,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_users_roles FOREIGN KEY (role_id)
+        REFERENCES roles(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    INDEX idx_users_role (role_id),
+    INDEX idx_users_name (full_name)
+) ENGINE=InnoDB;
+
+-- 3. MOTHERS
+CREATE TABLE mothers (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    medical_record_number VARCHAR(30) NOT NULL UNIQUE,
+    nik CHAR(16) UNIQUE,
+    full_name VARCHAR(150) NOT NULL,
+    birth_place VARCHAR(100),
+    birth_date DATE,
+    blood_type VARCHAR(3),
+    phone VARCHAR(20),
+    address TEXT,
+    gravida TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    para TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    abortion_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    husband_name VARCHAR(150),
+    notes TEXT,
+    created_by BIGINT UNSIGNED,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mothers_users FOREIGN KEY (created_by)
+        REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_mothers_name (full_name),
+    INDEX idx_mothers_phone (phone)
+) ENGINE=InnoDB;
+
+-- 4. BABIES
+CREATE TABLE babies (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    mother_id BIGINT UNSIGNED NOT NULL,
+    medical_record_number VARCHAR(30) NOT NULL UNIQUE,
+    nik CHAR(16) UNIQUE,
+    temporary_name VARCHAR(150),
+    full_name VARCHAR(150),
+    gender ENUM('male', 'female', 'unknown') NOT NULL DEFAULT 'unknown',
+    birth_date DATETIME,
+    birth_weight DECIMAL(6,2),
+    birth_length DECIMAL(5,2),
+    head_circumference DECIMAL(5,2),
+    imd_status ENUM('done', 'not_done', 'unknown') NOT NULL DEFAULT 'unknown',
+    hepatitis_b_status ENUM('done', 'not_done', 'unknown') NOT NULL DEFAULT 'unknown',
+    notes TEXT,
+    created_by BIGINT UNSIGNED,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_babies_mothers FOREIGN KEY (mother_id)
+        REFERENCES mothers(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_babies_users FOREIGN KEY (created_by)
+        REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_babies_mother (mother_id),
+    INDEX idx_babies_name (full_name)
+) ENGINE=InnoDB;
+
+-- 5. VISITS
+CREATE TABLE visits (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    visit_number VARCHAR(40) NOT NULL UNIQUE,
+    mother_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    visit_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    visit_type ENUM('antenatal', 'labor', 'postpartum', 'family_planning', 'other') NOT NULL,
+    gestational_age_weeks TINYINT UNSIGNED,
+    weight DECIMAL(5,2),
+    systolic_pressure SMALLINT UNSIGNED,
+    diastolic_pressure SMALLINT UNSIGNED,
+    temperature DECIMAL(4,2),
+    pulse SMALLINT UNSIGNED,
+    complaints TEXT,
+    clinical_notes TEXT,
+    status ENUM('scheduled', 'in_progress', 'completed', 'cancelled') NOT NULL DEFAULT 'scheduled',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_visits_mothers FOREIGN KEY (mother_id)
+        REFERENCES mothers(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_visits_users FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    INDEX idx_visits_mother_date (mother_id, visit_date),
+    INDEX idx_visits_user (user_id),
+    INDEX idx_visits_type (visit_type),
+    INDEX idx_visits_status (status)
+) ENGINE=InnoDB;
+
+-- 6. SOAP_RECORDS
+CREATE TABLE soap_records (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    visit_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    subjective TEXT,
+    objective TEXT,
+    assessment TEXT,
+    planning TEXT,
+    record_status ENUM('draft', 'verified', 'amended') NOT NULL DEFAULT 'draft',
+    verified_at DATETIME,
+    verified_by BIGINT UNSIGNED,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_soap_visits FOREIGN KEY (visit_id)
+        REFERENCES visits(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_soap_users FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_soap_verified_users FOREIGN KEY (verified_by)
+        REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_soap_visit (visit_id),
+    INDEX idx_soap_user (user_id),
+    INDEX idx_soap_status (record_status)
+) ENGINE=InnoDB;
+
+-- 7. ACTIVITY_LOGS
+CREATE TABLE activity_logs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED,
+    activity_type VARCHAR(100) NOT NULL,
+    module_name VARCHAR(100) NOT NULL,
+    record_id BIGINT UNSIGNED,
+    description TEXT,
+    ip_address VARCHAR(45),
+    user_agent VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_activity_users FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_activity_user (user_id),
+    INDEX idx_activity_module (module_name),
+    INDEX idx_activity_created (created_at),
+    INDEX idx_activity_record (module_name, record_id)
+) ENGINE=InnoDB;
+
+-- INITIAL ROLE DATA
+INSERT INTO roles (role_name, description) VALUES
+('admin', 'Administrator sistem'),
+('midwife', 'Bidan atau tenaga kesehatan'),
+('nurse', 'Perawat atau tenaga kesehatan terkait'),
+('staff', 'Petugas administrasi'),
+('supervisor', 'Kepala atau penanggung jawab fasilitas kesehatan');
+
+-- VERIFY DATABASE
+SHOW TABLES;
