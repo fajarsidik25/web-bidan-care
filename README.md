@@ -1,103 +1,372 @@
 # BidanCare
 
-BidanCare adalah prototipe aplikasi web untuk mendukung pencatatan dan pengelolaan layanan kebidanan di fasilitas kesehatan. Aplikasi ini memvisualisasikan alur kerja bidan mulai dari registrasi pasien ibu, pencatatan pemeriksaan SOAP, pencatatan persalinan dan bayi baru lahir, hingga penyusunan laporan COC/SOAP.
+BidanCare adalah aplikasi web untuk mendukung dokumentasi dan manajemen pelayanan kebidanan, mulai dari registrasi ibu, kunjungan pemeriksaan, SOAP, persalinan, bayi baru lahir, audit aktivitas, hingga pengelolaan pengguna dan pengaturan sistem.
 
-Proyek ini dikembangkan sebagai tugas mata kuliah **Interaksi Manusia dan Komputer**, Semester 5.
+Proyek dikembangkan sebagai tugas mata kuliah Interaksi Manusia dan Komputer, Semester 5.
 
-## Fitur Utama
+> Sistem ini merupakan perangkat lunak akademik/prototipe. Sebelum digunakan dalam pelayanan nyata, protokol klinis, regulasi rekam medis, keamanan data, serta keputusan validasi harus ditinjau oleh tenaga kesehatan dan pihak berwenang.
 
-- Dashboard ringkasan pasien, pemeriksaan, persalinan, dan kelengkapan berkas
-- Registrasi serta pencarian data ibu dan bayi
-- Profil pasien beserta riwayat kunjungan
-- Pencatatan pemeriksaan **SOAP** untuk tahap hamil, bersalin, dan nifas
-- Checklist tahapan persalinan
-- Pencatatan data bayi baru lahir
-- Pengaturan dan pratinjau laporan COC/SOAP
-- QR Code untuk mencoba aplikasi melalui perangkat seluler pada jaringan yang sama
-- Tampilan responsif untuk desktop, tablet, dan perangkat seluler
+## Status Implementasi
 
-## Use Case MVP
+Fitur yang sudah terintegrasi:
 
-| Use Case | Deskripsi |
-|---|---|
-| UC-01 | Registrasi, pengelolaan, dan pemantauan kelengkapan data ibu serta bayi |
-| UC-02 | Pencatatan pemeriksaan SOAP lintas nakes |
-| UC-03 | Checklist tahapan persalinan dan pencatatan bayi baru lahir |
-| UC-04 | Ekspor atau cetak laporan COC dan SOAP |
+- Login menggunakan username atau email.
+- Password pengguna disimpan dengan bcrypt.
+- JWT, pencatatan sesi, logout, pencabutan seluruh sesi, dan riwayat login/logout.
+- Registrasi mandiri bidan dengan status `pending_verification`.
+- Verifikasi, aktivasi, dan suspend pengguna oleh Super Admin.
+- Super Admin dan RBAC permission granular pada backend.
+- Manajemen pengguna dan pengaturan sistem.
+- Registrasi pasien ibu dengan nomor rekam medis.
+- Pencatatan kunjungan dan SOAP.
+- Pencatatan bayi baru lahir yang terhubung dengan ibu.
+- Dashboard berdasarkan data MySQL.
+- Audit log aktivitas pengguna.
+- Ubah password melalui endpoint terautentikasi.
+- Antarmuka responsif untuk desktop dan perangkat seluler.
+
+Fitur yang masih memerlukan penyelesaian:
+
+- Pengiriman email reset password.
+- Upload dan verifikasi dokumen STR/SIP.
+- Endpoint update profil pengguna secara lengkap.
+- UI manajemen role dan permission.
+- Export PDF/Excel laporan.
+- Checklist persalinan berbasis protokol resmi fasilitas.
+- Pengujian otomatis backend dan UI.
+- Manajemen backup database.
 
 ## Teknologi
 
-- [React](https://react.dev/) dengan JSX
-- [Vite](https://vite.dev/)
-- [Lucide React](https://lucide.dev/) untuk ikon
-- [QRCode](https://github.com/soldair/node-qrcode) untuk akses melalui perangkat seluler
-- HTML5 dan CSS3
+### Frontend
+
+- React dengan JSX
+- Vite
+- Lucide React
+- CSS responsif
+- QR Code generator
+
+### Backend
+
+- Node.js
+- Express.js
+- JWT
+- bcryptjs
+- Helmet
+- CORS
+- express-rate-limit
+
+### Database
+
+- MySQL/MariaDB
+- `mysql2/promise`
+- Database: `db_asuhan_kebidanan`
+
+## Arsitektur
+
+```text
+Browser React
+    |
+    | HTTP /api/*
+    v
+Vite Development Proxy
+    |
+    v
+Express REST API
+    |
+    +-- Authentication middleware
+    +-- Permission middleware
+    +-- Centralized validation/error handling
+    |
+    v
+MySQL
+```
+
+Struktur source code utama:
+
+```text
+web-bidan-care/
+├── backend/
+│   └── src/
+│       ├── app.js
+│       ├── seed.js
+│       ├── migrate.js
+│       └── config/
+│           └── database.js
+├── database/
+│   └── rbac_migration.sql
+├── src/
+│   ├── main.jsx
+│   └── styles.css
+├── docs/
+│   ├── API.md
+│   └── DATABASE.md
+├── db_asuhan_kebidanan.db
+├── .env.example
+├── vite.config.js
+└── package.json
+```
 
 ## Persyaratan
 
-- Node.js 18 atau versi yang lebih baru
+- Windows/Linux/macOS
+- Node.js 20 atau versi yang lebih baru
 - npm
+- MySQL atau MariaDB dengan port `3306` aktif
+- Database `db_asuhan_kebidanan`
 
-## Cara Menjalankan
+## Konfigurasi Lingkungan
 
-1. Masuk ke direktori proyek:
+Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya:
 
-```bash
-cd web-bidan-care
+```env
+PORT=3001
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=db_asuhan_kebidanan
+JWT_SECRET=replace-with-a-long-random-secret
+JWT_EXPIRES_IN=8h
+CORS_ORIGIN=http://127.0.0.1:5173,http://localhost:5173
+SEED_PASSWORD=bidan123
+SUPERADMIN_PASSWORD=superadmin123
 ```
 
-2. Pasang dependensi:
+> Jangan menyimpan `.env` produksi pada repository. Gunakan secret acak untuk `JWT_SECRET` dan password seed. Hapus atau ganti akun/credential pengujian sebelum deployment.
+
+## Instalasi dan Menjalankan
+
+### 1. Pasang dependensi
 
 ```bash
 npm install
 ```
 
-3. Jalankan aplikasi dalam mode pengembangan:
+### 2. Siapkan database
+
+Pastikan MySQL aktif dan database serta tabel dasar tersedia. Jalankan migration RBAC:
+
+```bash
+npm run migrate
+```
+
+Migration menambahkan tabel autentikasi, permission, session, reset password, fasilitas, dan pengaturan sistem secara aman.
+
+### 3. Buat akun pengujian
+
+```bash
+npm run seed
+```
+
+### 4. Jalankan backend
+
+```bash
+npm run dev:api
+```
+
+API tersedia di:
+
+```text
+http://127.0.0.1:3001
+```
+
+### 5. Jalankan frontend
+
+Pada terminal lain:
 
 ```bash
 npm run dev
 ```
 
-4. Buka alamat yang ditampilkan Vite, biasanya:
+Frontend tersedia di:
 
 ```text
-http://localhost:5173
+http://127.0.0.1:5173
 ```
 
-## Build Produksi
+Vite meneruskan request `/api/*` ke backend pada port `3001`.
+
+### 6. Build produksi
 
 ```bash
 npm run build
 ```
 
-Hasil build akan tersimpan pada folder `dist/`.
+Hasil build berada pada folder `dist/`.
 
-Untuk melihat aplikasi dari ponsel, pastikan komputer dan ponsel terhubung ke Wi-Fi yang sama. Lalu gunakan fitur QR pada aplikasi. Saat ini URL QR pada kode sumber masih menggunakan alamat jaringan statis dan perlu disesuaikan dengan alamat IP komputer.
+### Troubleshooting "Failed to fetch"
 
-## Struktur Direktori
+Pesan ini muncul ketika frontend tidak dapat terhubung ke API Express.
+
+Pastikan:
+
+1. Backend aktif pada port `3001`:
+
+```bash
+npm run dev:api
+```
+
+2. Frontend aktif pada port `5173`:
+
+```bash
+npm run dev
+```
+
+3. Database MySQL aktif dan kredensial pada `.env` benar.
+
+4. Hasil berikut harus dapat dibuka:
 
 ```text
-web-bidan-care/
-├── src/
-│   ├── main.jsx       # Komponen dan data tampilan aplikasi
-│   └── styles.css     # Styling dan layout responsif
-├── index.html         # Entry HTML
-├── package.json       # Dependensi dan skrip npm
-├── proposal-artifacts.html
-├── use-case-mvp.svg
-├── wireframe-mvp.svg
-└── README.md
+http://127.0.0.1:3001/api/health
+http://127.0.0.1:5173
 ```
+
+Jika membuka frontend melalui alamat lain seperti IP jaringan, gunakan port dan origin yang diset pada `CORS_ORIGIN`.
+
+## Akun Pengujian
+
+| Role | Username | Password | Keterangan |
+|---|---|---|---|
+| Bidan | `rina` | `bidan123` | Akun bidan pengujian |
+| Super Admin | `superadmin` | `superadmin123` | Manajemen pengguna dan pengaturan |
+
+Credential di atas hanya untuk lingkungan development. Ganti sebelum deployment.
+
+## Role dan Permission
+
+Role tersedia:
+
+- `super_admin`
+- `admin`
+- `bidan`
+- `midwife`
+- `nurse`
+- `perawat`
+- `staff`
+- `supervisor`
+
+Contoh permission granular:
+
+- `users.view`, `users.create`, `users.update`
+- `users.deactivate`, `users.verify`
+- `roles.manage`
+- `settings.view`, `settings.update`
+- `mothers.view`, `mothers.create`, `mothers.update`
+- `babies.view`, `babies.update`
+- `visits.view`, `visits.create`
+- `soap.view`, `soap.create`, `soap.verify`
+- `reports.view`
+- `audit_logs.view`
+- `sensitive_data.view`
+
+Super Admin tidak memperoleh seluruh permission klinis secara otomatis. Setiap endpoint backend memverifikasi permission, bukan hanya menyembunyikan tombol frontend.
+
+## Status Akun
+
+Registrasi mandiri bidan menggunakan status:
+
+- `pending_verification`
+- `verified`
+- `rejected`
+- `active`
+- `inactive`
+- `suspended`
+
+Akun dengan status selain aktif/verified tidak dapat login.
+
+## Modul Utama
+
+### Dashboard
+
+Mengambil jumlah ibu, bayi, kunjungan, SOAP, kunjungan hari ini, dan status pemantauan dari MySQL.
+
+### Registrasi Ibu
+
+- Validasi nama wajib.
+- Validasi NIK 16 digit.
+- Nomor rekam medis unik.
+- Data tersimpan pada tabel `mothers`.
+- Aktivitas dicatat pada `activity_logs`.
+
+### Visit dan SOAP
+
+- Visit terhubung ke pasien ibu dan pengguna.
+- SOAP terhubung ke visit dan pengguna pencatat.
+- Riwayat dapat dipulihkan berdasarkan urutan waktu.
+
+### Bayi Baru Lahir
+
+- Bayi terhubung ke `mother_id`.
+- Memiliki nomor rekam medis sementara internal.
+- Mendukung identitas sementara, berat, panjang, IMD, dan Hepatitis B.
+
+### Audit dan Session
+
+- Login/logout dicatat.
+- Perubahan status dan data penting dicatat.
+- Session disimpan dengan hash token.
+- Session dapat dicabut saat password diubah atau logout semua perangkat.
+
+## Dokumentasi Tambahan
+
+- [Dokumentasi API](docs/API.md)
+- [Dokumentasi Database](docs/DATABASE.md)
+- [Instruksi Pengembangan](INSTRUKSI.md)
+- [Spesifikasi RBAC](RBAC.md)
+
+## Pengujian
+
+Pengujian saat ini belum memiliki test runner. Verifikasi yang diperlukan:
+
+```bash
+npm run build
+npm run migrate
+npm run seed
+npm run dev:api
+npm run dev
+```
+
+Daftar pengujian yang direkomendasikan:
+
+- Login username dan email.
+- Akun pending ditolak.
+- Permission backend untuk setiap role.
+- Logout dan pencabutan session.
+- Ubah password.
+- CRUD pasien.
+- Visit dan SOAP.
+- Registrasi bayi.
+- Update dan verifikasi akun.
+- Status akun suspend/inactive.
+- Pengaturan sistem Super Admin.
+
+## Keamanan
+
+- Password disimpan menggunakan bcrypt.
+- Password tidak dikembalikan oleh API.
+- JWT diperlukan pada endpoint privat.
+- Session di database dapat dicabut.
+- Password reset menggunakan token acak yang di-hash.
+- Helmet, CORS, dan rate limiting login diterapkan.
+- SQL menggunakan parameterized query.
+- Secret dan credential tidak boleh disimpan pada source code produksi.
+
+## Akses dari Perangkat Seluler
+
+Jalankan frontend dan backend agar dapat diakses dari jaringan lokal. Sesuaikan URL QR pada aplikasi dengan alamat IP aktual komputer.
+
+```text
+http://<alamat-ip-komputer>:5173
+```
+
+Pastikan firewall mengizinkan port `5173` dan `3001`.
 
 ## Artefak Desain
 
 - `use-case-mvp.svg` berisi diagram use case MVP.
-- `wireframe-mvp.svg` berisi wireframe antarmuka aplikasi.
-- `proposal-artifacts.html` menampilkan artefak proposal dalam format halaman web.
-
-## Catatan Pengembangan
-
-Versi saat ini merupakan **prototipe frontend**. Data pasien dan pemeriksaan masih berupa data demonstrasi yang dikelola secara lokal dalam React. Belum terdapat autentikasi, penyimpanan database, atau integrasi API backend.
+- `wireframe-mvp.svg` berisi wireframe aplikasi.
+- `proposal-artifacts.html` menampilkan artefak proposal.
 
 ## Tim Pengembang
 
@@ -108,4 +377,4 @@ Versi saat ini merupakan **prototipe frontend**. Data pasien dan pemeriksaan mas
 
 ## Lisensi
 
-Proyek ini digunakan untuk keperluan akademik dan pengembangan pembelajaran.
+Proyek digunakan untuk keperluan akademik dan pengembangan pembelajaran.
